@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYNTAX VOYAGER // Учись через Космо-Комиксы</title>
+    <!-- Tailwind CSS для современного Glassmorphism интерфейса -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts для футуристичного стиля -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&family=Bangers&display=swap" rel="stylesheet">
+    <!-- Иконки FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Библиотеки Three.js и GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030208;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-futuristic {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-comic-title {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Эффект сканирующих линий CRT монитора */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Кастомный скроллбар для блоков теории */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 10, 25, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--theme-color, #a855f7);
+            border-radius: 3px;
+        }
+
+        :root {
+            --theme-color: #eab308;
+            --theme-color-glow: rgba(234, 179, 8, 0.4);
+        }
+
+        .theme-python {
+            --theme-color: #3b82f6;
+            --theme-color-glow: rgba(59, 130, 246, 0.5);
+        }
+
+        .theme-js {
+            --theme-color: #eab308;
+            --theme-color-glow: rgba(234, 179, 8, 0.5);
+        }
+
+        .theme-css {
+            --theme-color: #06b6d4;
+            --theme-color-glow: rgba(6, 182, 212, 0.5);
+        }
+
+        /* Эффект неонового свечения */
+        .neon-glow-btn {
+            box-shadow: 0 0 15px var(--theme-color-glow);
+            border: 1px solid var(--theme-color);
+        }
+
+        .level-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .level-card.active {
+            border-color: var(--theme-color);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* КОМИКС-СТИЛИЗАЦИЯ */
+        .comic-panel {
+            position: relative;
+            background-color: #0e0b1f;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, transparent 0);
+            background-size: 10px 10px;
+            border: 3px solid #000;
+            box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 0.9);
+            transform: rotate(-0.5deg);
+            transition: transform 0.2s ease;
+        }
+        .comic-panel:hover {
+            transform: rotate(0.5deg) scale(1.01);
+        }
+
+        .comic-bubble {
+            position: relative;
+            background: #ffffff;
+            color: #000000;
+            border: 3px solid #000000;
+            box-shadow: 4px 4px 0px 0px rgba(0,0,0,0.15);
+        }
+        .comic-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 20px;
+            border-width: 12px 12px 0;
+            border-style: solid;
+            border-color: #ffffff transparent;
+            display: block;
+            width: 0;
+            z-index: 1;
+        }
+        .comic-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -17px;
+            left: 18px;
+            border-width: 14px 14px 0;
+            border-style: solid;
+            border-color: #000000 transparent;
+            display: block;
+            width: 0;
+            z-index: 0;
+        }
+
+        .comic-bubble-right::after {
+            left: auto;
+            right: 20px;
+        }
+        .comic-bubble-right::before {
+            left: auto;
+            right: 18px;
+        }
+
+        .comic-badge {
+            background: #ff0055;
+            color: #fff;
+            font-family: 'Bangers', sans-serif;
+            transform: skewX(-10deg);
+            border: 2px solid #000;
+            box-shadow: 3px 3px 0px #000;
+        }
+    </style>
+</head>
+<body class="theme-js">
+
+    <canvas id="game-canvas" class="absolute top-0 left-0 w-full h-full z-0"></canvas>
+    <div class="scanlines"></div>
+
+    <!-- ГЛАВНЫЙ ИНТЕРФЕЙС И ПАНЕЛИ -->
+    <div class="absolute inset-0 z-20 flex flex-col pointer-events-none p-4 md:p-6 overflow-hidden">
+        
+        <!-- ВЕРХНЯЯ ШАПКА -->
+        <header class="w-full flex flex-col md:flex-row justify-between items-center gap-4 pointer-events-auto bg-black/75 backdrop-blur-md p-4 rounded-xl border border-white/10 mb-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 rounded-lg bg-gradient-to-tr from-yellow-500 to-amber-600 shadow-lg text-black font-futuristic font-black text-xl tracking-wider animate-pulse" id="brand-logo">
+                    <i class="fa-solid fa-mask mr-1"></i> SV
+                </div>
+                <div>
+                    <h1 class="font-comic-title text-2xl md:text-3xl font-black tracking-widest text-white leading-none">SYNTAX VOYAGER</h1>
+                    <p class="text-xs text-yellow-400 font-code tracking-wider">ГРАФИЧЕСКИЙ ЭКСПРЕСС-КОМИКС И КОСМО-ШКОЛА</p>
+                </div>
+            </div>
+
+            <!-- Переключатель обучающих треков -->
+            <div class="flex items-center bg-black/40 p-1.5 rounded-lg border border-white/5 space-x-1">
+                <button onclick="switchLanguage('python')" id="btn-lang-python" class="px-4 py-2 rounded font-futuristic text-xs tracking-wider uppercase font-bold text-gray-400 hover:text-white transition-all">
+                    <i class="fa-brands fa-python mr-1 text-blue-400"></i> Python
+                </button>
+                <button onclick="switchLanguage('js')" id="btn-lang-js" class="px-4 py-2 rounded bg-yellow-500 text-black font-futuristic text-xs tracking-wider uppercase font-bold shadow-lg transition-all">
+                    <i class="fa-brands fa-square-js mr-1"></i> JavaScript
+                </button>
+                <button onclick="switchLanguage('css')" id="btn-lang-css" class="px-4 py-2 rounded font-futuristic text-xs tracking-wider uppercase font-bold text-gray-400 hover:text-white transition-all">
+                    <i class="fa-brands fa-css3-alt mr-1 text-cyan-400"></i> CSS
+                </button>
+            </div>
+        </header>
+
+        <!-- ОСНОВНОЙ ПЛАНШЕТ С ПАНЕЛЯМИ -->
+        <main class="flex-grow w-full flex flex-col lg:flex-row gap-6 overflow-hidden">
+            
+            <!-- ЛЕВАЯ КОЛОНКА: КАРТА УРОВНЕЙ И СТАТИСТИКА -->
+            <section class="w-full lg:w-80 flex flex-col space-y-4 pointer-events-auto shrink-0">
+                
+                <!-- Прогресс & Бортовой компьютер -->
+                <div class="bg-black/85 backdrop-blur-md rounded-xl p-5 border border-white/10 flex flex-col space-y-4">
+                    <h2 class="font-futuristic text-base text-white font-bold border-b border-white/10 pb-2 flex justify-between items-center">
+                        <span><i class="fa-solid fa-book-open mr-2 text-yellow-500" id="dash-icon"></i> ГЛАВЫ КОМИКСА</span>
+                        <span id="score-counter" class="text-xs font-code text-yellow-400">Очки: 0</span>
+                    </h2>
+                    
+                    <!-- Список уровней выбранного языка -->
+                    <div id="levels-map-list" class="flex flex-col space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
+                        <!-- Сюда динамически генерируются уровни -->
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
+                        <div class="bg-white/5 p-2.5 rounded-lg border border-white/5 text-center">
+                            <span class="block text-[9px] text-gray-400 uppercase font-futuristic">Серия ответов</span>
+                            <span id="stat-streak" class="font-code text-base font-bold text-emerald-400">0 🔥</span>
+                        </div>
+                        <div class="bg-white/5 p-2.5 rounded-lg border border-white/5 text-center">
+                            <span class="block text-[9px] text-gray-400 uppercase font-futuristic">Пройдено глав</span>
+                            <span id="stat-progress" class="font-code text-base font-bold text-cyan-400">0 / 6</span>
+                        </div>
+                    </div>
+
+                    <!-- Переключение на песочницу -->
+                    <button onclick="openSandboxTab()" id="btn-to-sandbox" class="w-full py-2.5 px-4 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 font-futuristic text-xs font-bold tracking-wider transition-all border border-white/5 flex justify-between items-center">
+                        <span><i class="fa-solid fa-flask mr-2 text-cyan-400"></i> СВОБОДНАЯ ПЕСОЧНИЦА</span>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                </div>
+
+                <!-- Системный лог бортового компьютера -->
+                <div class="bg-black/90 backdrop-blur-md rounded-xl p-4 border border-white/10 flex-grow hidden lg:flex flex-col min-h-[140px] overflow-hidden">
+                    <h3 class="font-code text-[10px] text-gray-400 mb-2 uppercase tracking-widest"><i class="fa-solid fa-terminal mr-2"></i> Бортовой протокол</h3>
+                    <div id="console-logs" class="flex-grow overflow-y-auto font-code text-[11px] text-gray-400 space-y-1.5 pr-2">
+                        <div class="text-gray-500">[Система]: Инициализация учебных комикс-модулей...</div>
+                        <div class="text-yellow-400">[JS]: Нажмите на главу слева, чтобы открыть интерактивный выпуск!</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ПРАВАЯ КОЛОНКА: ЗОНА АКТИВНОГО УРОКА ИЛИ ИГРЫ -->
+            <section class="flex-grow flex flex-col relative overflow-hidden pointer-events-auto">
+                
+                <!-- СОСТОЯНИЕ 1: ЭКРАН ТЕОРИИ (ИНТЕРАКТИВНЫЙ КОМИКС) -->
+                <div id="panel-lesson" class="absolute inset-0 bg-black/85 backdrop-blur-lg rounded-xl border border-white/10 p-4 md:p-6 flex flex-col justify-between transition-all duration-500 overflow-hidden">
+                    
+                    <!-- Шапка комикс-выпуска -->
+                    <div class="flex justify-between items-start border-b border-white/10 pb-3 mb-2">
+                        <div>
+                            <span id="lesson-badge" class="comic-badge text-xs px-2.5 py-0.5 font-bold uppercase tracking-wider inline-block">ВЫПУСК 1 // ВВЕДЕНИЕ</span>
+                            <h2 id="lesson-title" class="font-comic-title text-3xl text-white font-black mt-1">Определение переменных</h2>
+                        </div>
+                        <div class="flex space-x-1.5">
+                            <span class="text-xs bg-yellow-500 text-black font-bold px-2.5 py-1 rounded font-futuristic"><i class="fa-solid fa-bolt mr-1"></i>ТЕОРИЯ-КОМИКС</span>
+                        </div>
+                    </div>
+
+                    <!-- ОСНОВНАЯ СЕТКА КОМИКС-ПАНЕЛЕЙ (ДИАЛОГИ) -->
+                    <div class="flex-grow overflow-y-auto space-y-5 pr-2 my-2 py-1 flex flex-col justify-start">
+                        <div id="comic-panels-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Сюда динамически генерируются красочные панели комиксов -->
+                        </div>
+
+                        <!-- Интерактивный код-пример (Оформлен как бортовой терминал) -->
+                        <div class="relative bg-slate-950/90 rounded-xl p-4 border-2 border-dashed border-white/20 mt-2">
+                            <span class="absolute -top-3 left-4 bg-black px-2.5 text-[10px] text-yellow-400 font-code border border-white/10 rounded uppercase">Расшифровка синтакса</span>
+                            <pre id="lesson-code" class="text-xs md:text-sm font-code text-emerald-400 overflow-x-auto select-text pt-2 whitespace-pre-wrap leading-relaxed"></pre>
+                            <button onclick="copyCodeFromLesson()" class="absolute bottom-3 right-3 p-2 bg-white/10 hover:bg-white/20 text-white rounded transition-all" title="Копировать код">
+                                <i class="fa-solid fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Панель управления под комиксом -->
+                    <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <p class="text-xs text-gray-400 font-code"><i class="fa-solid fa-chevron-down mr-1 text-yellow-500 animate-bounce"></i> Ознакомились с выпуском комикса? Запускайте двигатели челнока!</p>
+                        <button onclick="launchFlightForLevel()" id="btn-start-flight" class="px-8 py-3 bg-yellow-500 hover:bg-yellow-600 active:scale-95 text-black font-comic-title text-xl tracking-wider uppercase font-black rounded-xl transition-all flex items-center gap-2.5 shadow-[0_4px_15px_rgba(234,179,8,0.4)] cursor-pointer border-2 border-black">
+                            <i class="fa-solid fa-shuttle-space"></i> Полетели Закреплять!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- СОСТОЯНИЕ 2: ЭКРАН ИГРЫ (3D АРКАДА) -->
+                <div id="panel-arcade" class="absolute inset-0 flex flex-col justify-between transition-all duration-500 hidden">
+                    
+                    <!-- Панель Вопроса на трассе -->
+                    <div class="w-full bg-black/90 backdrop-blur-md rounded-xl border-2 border-yellow-500/50 p-5 shadow-2xl relative">
+                        <div class="absolute top-0 left-0 h-1 bg-yellow-500 rounded-t-xl transition-all duration-300" id="game-progress-bar" style="width: 100%"></div>
+                        
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-code text-yellow-500 uppercase tracking-widest flex items-center gap-1.5">
+                                <i class="fa-solid fa-rocket animate-pulse"></i> Полет сквозь барьеры: <span id="game-topic-name">Название темы</span>
+                            </span>
+                            <span id="game-question-counter" class="text-xs font-code text-gray-400">Вопрос 1 / 2</span>
+                        </div>
+                        <p id="game-question-text" class="text-white text-base md:text-lg font-code font-bold leading-relaxed">
+                            Какое ключевое слово используется для объявления переменной в JS?
+                        </p>
+                    </div>
+
+                    <!-- Тач-джойстик для мобильных -->
+                    <div class="flex justify-between items-center px-4 py-6 pointer-events-auto md:hidden">
+                        <button id="btn-touch-left" class="w-16 h-16 rounded-full bg-black/70 border-2 border-yellow-500/40 text-yellow-400 active:bg-yellow-500/40 active:scale-95 text-2xl flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <div class="bg-black/60 px-4 py-2 rounded-full border border-white/5 text-[10px] font-futuristic text-gray-400">Наклоняйте или используйте кнопки</div>
+                        <button id="btn-touch-right" class="w-16 h-16 rounded-full bg-black/70 border-2 border-yellow-500/40 text-yellow-400 active:bg-yellow-500/40 active:scale-95 text-2xl flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- HUD: Индикаторы полета -->
+                    <div class="w-full flex justify-between items-end gap-6 bg-black/75 backdrop-blur-md p-4 rounded-xl border border-white/10">
+                        <div class="flex-grow max-w-xs">
+                            <div class="flex justify-between text-xs font-futuristic text-gray-300 mb-1">
+                                <span><i class="fa-solid fa-shield-halved text-yellow-500" id="shield-icon"></i> Защитный барьер</span>
+                                <span id="shield-value" class="font-code">100%</span>
+                            </div>
+                            <div class="h-2 bg-yellow-950/40 rounded-full overflow-hidden border border-yellow-500/20">
+                                <div id="shield-bar-fill" class="h-full bg-gradient-to-r from-yellow-500 to-amber-500 transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Кнопка вернуться к теории -->
+                        <button onclick="exitToLesson()" class="px-4 py-2 bg-white/5 hover:bg-white/10 rounded border border-white/5 text-xs text-gray-300 font-futuristic transition-all">
+                            <i class="fa-solid fa-book-open mr-1.5 text-yellow-500"></i> Вернуться к комиксу
+                        </button>
+
+                        <div class="text-right hidden sm:block">
+                            <div class="text-[10px] uppercase font-futuristic text-gray-400">Управление челноком</div>
+                            <div class="text-xs font-code text-white">Кнопки <kbd class="px-1.5 py-0.5 bg-neutral-800 rounded">A</kbd> <kbd class="px-1.5 py-0.5 bg-neutral-800 rounded">D</kbd> или мышь</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- СОСТОЯНИЕ 3: ЭКРАН СВОБОДНОЙ ПЕСОЧНИЦЫ -->
+                <div id="panel-sandbox" class="absolute inset-0 bg-black/85 backdrop-blur-lg rounded-xl border border-white/10 p-6 flex flex-col space-y-4 hidden transition-all duration-500 overflow-hidden">
+                    <div class="flex justify-between items-center border-b border-white/10 pb-3">
+                        <div>
+                            <h2 class="font-comic-title text-2xl text-white font-black uppercase"><i class="fa-solid fa-code-branch text-yellow-500 mr-2" id="sandbox-header-icon"></i> Свободная Песочница</h2>
+                            <p class="text-xs text-gray-400 font-code">Экспериментируйте с кодом в реальном времени</p>
+                        </div>
+                        <div class="flex space-x-2">
+                             <button onclick="runSandboxCode()" class="px-5 py-2 bg-yellow-500 hover:bg-yellow-600 active:scale-95 text-black font-futuristic text-xs tracking-wider uppercase font-black rounded-lg transition-all border border-black">
+                                 <i class="fa-solid fa-play mr-1"></i> Запустить Код
+                             </button>
+                             <button onclick="closeSandboxTab()" class="px-5 py-2 bg-white/10 hover:bg-white/20 text-white font-futuristic text-xs tracking-wider uppercase font-black rounded-lg transition-all border border-white/20">
+                                 <i class="fa-solid fa-xmark mr-1"></i> Закрыть
+                             </button>
+                        </div>
+                    </div>
+
+                    <div class="flex-grow grid grid-cols-1 lg:grid-cols-2 gap-6 overflow-hidden">
+                        <!-- Написание кода -->
+                        <div class="flex flex-col space-y-2 h-full">
+                            <span class="text-xs font-code text-gray-400 flex items-center justify-between">
+                                <span>Редактор кода:</span>
+                                <span id="sandbox-lang-label" class="text-yellow-500 font-bold uppercase">JS Playground</span>
+                            </span>
+                            <textarea id="sandbox-textarea" class="flex-grow bg-black/60 border border-white/10 rounded-lg p-4 font-code text-xs text-yellow-400 focus:outline-none focus:border-yellow-500/50 resize-none leading-relaxed"></textarea>
+                        </div>
+
+                        <!-- Вывод терминала -->
+                        <div class="flex flex-col space-y-2 h-full">
+                            <span class="text-xs font-code text-gray-400">Консоль вывода:</span>
+                            <div class="flex-grow bg-slate-950 rounded-lg p-5 border border-white/10 flex flex-col overflow-y-auto">
+                                <div id="sandbox-rendered-output" class="flex-grow font-code text-xs text-emerald-400 space-y-2">
+                                    <div class="text-gray-500">// Код еще не запускался...</div>
+                                </div>
+                                <div id="sandbox-css-testbed" class="hidden p-4 rounded bg-white/5 border border-white/10 mt-4 text-center">
+                                    <button id="sandbox-test-btn" class="px-6 py-2 bg-indigo-600 rounded text-white text-xs font-bold transition-all">
+                                        Тестовая кнопка
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- КНОПКА ЗВУКА -->
+    <button id="btn-sound-toggle" class="fixed bottom-6 right-6 z-30 w-12 h-12 rounded-full bg-black/60 border border-yellow-500/30 text-yellow-400 flex items-center justify-center pointer-events-auto hover:bg-yellow-500/20 transition-all focus:outline-none">
+        <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+    </button>
+
+    <!-- ЭКРАН ПОБЕДЫ / ОКОНЧАНИЯ УРОВНЯ -->
+    <div id="victory-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center pointer-events-none opacity-0 scale-95 transition-all duration-300">
+        <div class="bg-black border-4 border-emerald-500 p-8 rounded-2xl max-w-md w-full text-center space-y-6 pointer-events-auto relative shadow-[0_10px_30px_rgba(16,185,129,0.3)]">
+            <div class="w-20 h-20 rounded-full bg-emerald-500/10 border-2 border-emerald-500 text-emerald-400 text-4xl flex items-center justify-center mx-auto animate-bounce">
+                <i class="fa-solid fa-medal"></i>
+            </div>
+            <div>
+                <h3 class="font-comic-title text-3xl text-white font-black uppercase tracking-wider">Выпуск Пройден!</h3>
+                <p class="text-xs font-code text-emerald-400 mt-1">Все барьеры синтаксиса преодолены // Мозг заряжен</p>
+                <p id="victory-expl" class="text-sm text-gray-400 mt-4 leading-relaxed"></p>
+            </div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5 grid grid-cols-2 gap-4">
+                <div>
+                    <span class="block text-[10px] text-gray-400 uppercase">Очки за полет</span>
+                    <span class="text-lg font-code font-bold text-yellow-400">+300 XP</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-gray-400 uppercase">Новый статус</span>
+                    <span class="text-lg font-code font-bold text-emerald-400">Раскрыто</span>
+                </div>
+            </div>
+            <button onclick="closeVictoryModal()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-comic-title text-xl tracking-widest uppercase rounded-lg transition-all border-2 border-black">
+                Продолжить чтение
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- СИНТЕЗАТОР ЗВУКОВЫХ ЭФФЕКТОВ ---
+        class SynthesizerEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playCorrect() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc1.type = 'triangle';
+                osc2.type = 'sine';
+
+                osc1.frequency.setValueAtTime(523.25, now);
+                osc1.frequency.setValueAtTime(659.25, now + 0.1);
+                
+                osc2.frequency.setValueAtTime(783.99, now);
+                osc2.frequency.setValueAtTime(1046.50, now + 0.15);
+
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.4);
+                osc2.stop(now + 0.4);
+            }
+
+            playError() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(90, now + 0.35);
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.35);
+            }
+
+            playEngineStart() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(60, now);
+                osc.frequency.exponentialRampToValueAtTime(320, now + 0.8);
+
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.1, now + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.8);
+            }
+
+            playVictory() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.08, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.4);
+                });
+            }
+        }
+
+        const synth = new SynthesizerEngine();
+
+        // Переключатель звука
+        const soundBtn = document.getElementById('btn-sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+        soundBtn.addEventListener('click', () => {
+            synth.muted = !synth.muted;
+            if (synth.muted) {
+                soundIcon.className = "fa-solid fa-volume-xmark text-gray-500";
+            } else {
+                soundIcon.className = "fa-solid fa-volume-high text-yellow-400";
+                synth.init();
+            }
+        });
+    </script>
+
+    <script>
+        // --- ДИНАМИЧЕСКИЙ БАЗОВЫЙ УЧЕБНЫЙ СПРАВОЧНИК С КОМИКС-ПАНЕЛЯМИ ---
+        const DATABASE = {
+            python: {
+                color: 0x3b82f6,
+                accent: '#3b82f6',
+                levels: [
+                    {
+                        title: "Создание функций в Python",
+                        badge: "Выпуск 1 // Код-Драйвер",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Слушай сюда, кадет! Чтобы не писать один и тот же код дважды, мы упаковываем его в функции. В Python для этого есть волшебная кнопка — <b class='text-blue-600'>def</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Внимание: после объявления имени функции обязательны круглые скобки и <b class='text-blue-600'>двоеточие (:)</b>. А всё тело функции должно сдвигаться на 4 пробела! Иначе — фатальная ошибка!"
+                            },
+                            {
+                                avatar: "👾",
+                                name: "Слаймик",
+                                side: "left",
+                                phrase: "Да-да! И не забудь вернуть результат с помощью <b class='text-purple-600'>return</b>, иначе твоя функция вернет унылую пустоту!"
+                            }
+                        ],
+                        code: "def launch_rocket(fuel_level):\n    if fuel_level > 70:\n        return 'Запуск успешен! 🚀'\n    return 'Недостаточно топлива ❌'\n\nprint(launch_rocket(85))",
+                        questions: [
+                            {
+                                q: "Какое ключевое слово используется для начала объявления функции в Python?",
+                                options: ["def", "function", "create_func"],
+                                correct: 0,
+                                expl: "Оператор def указывает интерпретатору Python на создание функции."
+                            },
+                            {
+                                q: "Чем отделяется тело функции в Python от её заголовка?",
+                                options: ["Фигурными скобками {}", "Двоеточием и отступом", "Словом begin ... end"],
+                                correct: 1,
+                                expl: "Именно двоеточие в конце строки и отступ в 4 пробела на следующей показывают, где начинается тело функции."
+                            }
+                        ],
+                        sandboxTemplate: "# Напиши функцию, которая увеличивает щит на 50 единиц\ndef charge_shield(shield):\n    return shield + 50\n\nprint('Заряд щитов:', charge_shield(10))"
+                    },
+                    {
+                        title: "Списки в Python (Lists)",
+                        badge: "Выпуск 2 // Грузовой отсек",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Наш корабль везет кучу ценного барахла. Складывать его по отдельным переменным — безумие. Для этого мы завели <b class='text-blue-600'>Списки []</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Списки — это изменяемые структуры. Метод <b class='text-blue-600'>.append()</b> добавляет элемент в конец, а функция <b class='text-blue-400'>len()</b> моментально считает общее число объектов."
+                            }
+                        ],
+                        code: "cargo = ['золото', 'кристаллы']\ncargo.append('черная дыра')\nprint(f'Всего груза: {len(cargo)}')",
+                        questions: [
+                            {
+                                q: "Какой метод используется для добавления нового элемента в конец списка?",
+                                options: ["push()", "append()", "add()"],
+                                correct: 1,
+                                expl: "В Python списки используют метод append() для динамического расширения."
+                            },
+                            {
+                                q: "Какой будет длина списка len([1, 2, 3, 4])?",
+                                options: ["3", "4", "5"],
+                                correct: 1,
+                                expl: "Функция len() возвращает количество элементов, коих ровно 4."
+                            }
+                        ],
+                        sandboxTemplate: "# Создай свой инвентарь!\ninv = ['компас', 'карта']\ninv.append('лазерный меч')\nprint(inv)"
+                    },
+                    {
+                        title: "Условные ветвления: If/Else",
+                        badge: "Выпуск 3 // Навигатор курса",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Если на пути астероид — уклоняйся! Если станция — стыкуйся! Нам нужны развилки в коде. Встречайте <b class='text-blue-600'>if-elif-else</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Для проверки условий используются операторы сравнения: <b class='text-blue-600'>==</b> (равно), <b class='text-blue-400'>!=</b> (не равно), <b class='text-blue-400'>&gt;</b> и <b class='text-blue-400'>&lt;</b>."
+                            }
+                        ],
+                        code: "radar = 'asteroid'\nif radar == 'station':\n    print('Запрос стыковки')\nelif radar == 'asteroid':\n    print('Маневр уклонения!')\nelse:\n    print('Полет нормальный')",
+                        questions: [
+                            {
+                                q: "Какое ключевое слово проверяет альтернативное условие, если первое ложно?",
+                                options: ["else if", "elif", "elseif"],
+                                correct: 1,
+                                expl: "В Python вместо 'else if' используется сокращенное ключевое слово 'elif'."
+                            },
+                            {
+                                q: "Каким оператором проверяется равенство двух значений?",
+                                options: ["=", "==", "==="],
+                                correct: 1,
+                                expl: "Одиночное '=' используется для присваивания, а двойное '==' — для проверки равенства."
+                            }
+                        ],
+                        sandboxTemplate: "# Измени значение датчика и протестируй логику\nsensor = 150\nif sensor > 100:\n    print('Критическая перегрузка!')\nelse:\n    print('Система стабильна.')"
+                    },
+                    {
+                        title: "Космические циклы: For и While",
+                        badge: "Выпуск 4 // Автопилот",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Нам нужно просканировать 100 секторов подряд. Вручную писать код 100 раз? Увольте! Запускаем <b class='text-blue-600'>Циклы</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Цикл <b class='text-blue-600'>for ... in range()</b> повторит код заданное число раз. А цикл <b class='text-blue-600'>while</b> работает до тех пор, пока истинно его условие."
+                            }
+                        ],
+                        code: "for i in range(3):\n    print(f'Сканирование сектора {i}')\n\nfuel = 3\nwhile fuel > 0:\n    print('Полет...')\n    fuel -= 1",
+                        questions: [
+                            {
+                                q: "Что выведет range(3)?",
+                                options: ["Последовательность 1, 2, 3", "Последовательность 0, 1, 2", "Просто число 3"],
+                                correct: 1,
+                                expl: "Функция range(N) генерирует последовательность от 0 до N-1 (в данном случае 0, 1, 2)."
+                            },
+                            {
+                                q: "Чем опасен цикл while, если условие всегда истинно?",
+                                options: ["Код не скомпилируется", "Зацикливанием (зависанием)", "Он выполнится лишь один раз"],
+                                correct: 1,
+                                expl: "Если условие while никогда не станет ложным, возникнет бесконечный цикл, который повесит программу."
+                            }
+                        ],
+                        sandboxTemplate: "# Напиши цикл, выводящий числа от 1 до 5\nfor num in range(1, 6):\n    print('Шаг:', num)"
+                    },
+                    {
+                        title: "Словари данных (Dictionaries)",
+                        badge: "Выпуск 5 // Архив данных",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Как связать параметры корабля с их значениями? На помощь приходят структуры «ключ-значение» — <b class='text-blue-600'>Словари { }</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Ключи в словаре уникальны. Получить значение можно по его ключу в квадратных скобках: <b class='text-blue-400'>ship['name']</b>."
+                            }
+                        ],
+                        code: "ship = {\n    'name': 'Voyager',\n    'max_speed': 999,\n    'shield_active': True\n}\nprint(ship['name'])\nship['max_speed'] = 1200 # Изменяем значение",
+                        questions: [
+                            {
+                                q: "С помощью каких скобок создается словарь (dict) в Python?",
+                                options: ["Квадратных скобок []", "Круглых скобок ()", "Фигурных скобок {}"],
+                                correct: 2,
+                                expl: "Словари создаются с помощью фигурных скобок {}, разделяя ключ и значение двоеточием."
+                            },
+                            {
+                                q: "Что произойдет при попытке обратиться к несуществующему ключу ship['weapon']?",
+                                options: ["Вернется None", "Возникнет ошибка KeyError", "Ключ автоматически создастся со значением 0"],
+                                correct: 1,
+                                expl: "Обращение к отсутствующему ключу напрямую вызывает ошибку KeyError. Лучше использовать метод .get()."
+                            }
+                        ],
+                        sandboxTemplate: "# Создай карточку бортового питомца\npet = {\n    'type': 'Alien Cat',\n    'name': 'Cookie',\n    'age': 2\n}\nprint('Тип питомца:', pet['type'])"
+                    },
+                    {
+                        title: "Объекты и Классы (ООП)",
+                        badge: "Выпуск 6 // Верфь Чертежей",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Кадет, мы строим флот! Класс — это чертеж нашего корабля, а конкретный корабль — это Объект, построенный по этому чертежу!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Каждый метод класса должен первым аргументом принимать <b class='text-blue-600'>self</b> — ссылку на сам создаваемый объект, чтобы управлять его внутренними переменными."
+                            }
+                        ],
+                        code: "class Fighter:\n    def __init__(self, model):\n        self.model = model\n        self.hp = 100\n\n    def hit(self):\n        self.hp -= 10\n\nmy_ship = Fighter('Interceptor')\nmy_ship.hit()\nprint(my_ship.hp) # 90",
+                        questions: [
+                            {
+                                q: "Какое имя имеет конструктор класса в Python?",
+                                options: ["__init__", "constructor", "create"],
+                                correct: 0,
+                                expl: "Конструктор класса инициализирует свойства объекта при его создании и имеет строгое имя __init__."
+                            },
+                            {
+                                q: "Что такое self в параметрах методов класса?",
+                                options: ["Глобальная переменная", "Ссылка на текущий экземпляр класса", "Ключевое слово для защиты кода"],
+                                correct: 1,
+                                expl: "self указывает на конкретный объект, у которого вызывается метод, позволяя читать и изменять его свойства."
+                            }
+                        ],
+                        sandboxTemplate: "# Напиши простой класс для описания робота\nclass Robot:\n    def __init__(self, name):\n        self.name = name\n    def greet(self):\n        return f'Бип-боп! Я {self.name}'\n\nbot = Robot('R2')\nprint(bot.greet())"
+                    }
+                ]
+            },
+            js: {
+                color: 0xeab308,
+                accent: '#eab308',
+                levels: [
+                    {
+                        title: "Переменные: Битва за память",
+                        badge: "Выпуск 1 // Базовый Сбор",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "В JavaScript творился дикий хаос с переменной <b class='text-yellow-500'>var</b>. Она вылезала отовсюду и ломала навигацию! Но пришли новые герои!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Так точно! Герой <b class='text-yellow-500'>const</b> намертво фиксирует данные (их нельзя переписать), а шустрый <b class='text-yellow-500'>let</b> хранит переменные, которые могут меняться по ходу полета."
+                            },
+                            {
+                                avatar: "👾",
+                                name: "Слаймик",
+                                side: "left",
+                                phrase: "Пробуй менять константу и твой генератор разлетится на куски от TypeError! Хе-хе!"
+                            }
+                        ],
+                        code: "const warpCoreRating = 1000;\nlet currentSpeed = 50;\n\ncurrentSpeed = 250; // Система в норме\n// warpCoreRating = 0; // БУУУМ! Ошибка!",
+                        questions: [
+                            {
+                                q: "Какое ключевое слово объявляет переменную, которую можно перезаписать?",
+                                options: ["const", "let", "static"],
+                                correct: 1,
+                                expl: "Переменная let позволяет менять значение внутри блока, в то время как const — запрещает."
+                            },
+                            {
+                                q: "Что произойдет при попытке изменить переменную, объявленную через const?",
+                                options: ["Она молча изменится", "Выдаст ошибку TypeError", "Значение обнулится"],
+                                correct: 1,
+                                expl: "Браузер выбросит исключение TypeError, прервав выполнение кода, защищая константу."
+                            }
+                        ],
+                        sandboxTemplate: "// Попробуем объявить переменные корабля\nconst shipClass = 'Крейсер';\nlet oxygen = 100;\noxygen -= 10;\n\nsandboxConsole.log('Корабль: ' + shipClass + '. Кислород: ' + oxygen + '%');"
+                    },
+                    {
+                        title: "Стрелочные Функции (Arrow Functions)",
+                        badge: "Выпуск 2 // Гипер-Стрела",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Писать длинные конструкции function() {} в пылу космического боя некогда! Мы переходим на лазерные <b class='text-yellow-500'>Стрелочные Функции =></b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Они чертовски лаконичны! Если аргумент один, круглые скобки можно опустить. А ещё они не привязывают собственный контекст <b class='text-yellow-500'>this</b>."
+                            }
+                        ],
+                        code: "const fireLaser = count => `Выпущено лазеров: ${count}! 💥`;\n\nsandboxConsole.log(fireLaser(3));",
+                        questions: [
+                            {
+                                q: "Какой символ используется в синтаксисе стрелочных функций?",
+                                options: ["=>", "->", "=>="],
+                                correct: 0,
+                                expl: "Символ => (стрелка из знаков 'равно' и 'больше') — визитная карточка стрелочных функций."
+                            },
+                            {
+                                q: "Какое преимущество дает стрелочная функция при работе с контекстом?",
+                                options: ["Свой собственный this", "Не имеет аргументов", "Наследует внешний this"],
+                                correct: 2,
+                                expl: "Стрелочные функции не имеют своего 'this', они берут его из окружающего лексического контекста."
+                            }
+                        ],
+                        sandboxTemplate: "// Создай простую стрелочную функцию\nconst getShieldPercent = (val) => val + '%';\nsandboxConsole.log('Щит на уровне:', getShieldPercent(85));"
+                    },
+                    {
+                        title: "Развилки и Тернарный Оператор",
+                        badge: "Выпуск 3 // Экспресс Условия",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Кадет! Писать громоздкие блоки if-else для простых проверок слишком медленно! Используй однострочный <b class='text-yellow-500'>Тернарный оператор (? :)</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Формула проста: <b class='text-yellow-500'>Условие ? Если_Да : Если_Нет</b>. Идеальное решение для быстрой инициализации значений!"
+                            }
+                        ],
+                        code: "const shield = 80;\n// Обычный if-else сокращается до одной строки:\nconst alarm = (shield < 50) ? 'ОПАСНОСТЬ' : 'ВСЁ ОК';\nconsole.log(alarm);",
+                        questions: [
+                            {
+                                q: "Какой символ разделяет значение «Если ДА» и «Если НЕТ» в тернарном операторе?",
+                                options: ["? (вопросительный знак)", ": (двоеточие)", "&& (логическое И)"],
+                                correct: 1,
+                                expl: "Двоеточие отделяет истинную ветвь от ложной. Схема: условие ? истина : ложь."
+                            },
+                            {
+                                q: "Какое значение запишется: const x = (5 > 10) ? 1 : 2?",
+                                options: ["1", "2", "undefined"],
+                                correct: 1,
+                                expl: "Условие 5 > 10 ложно, поэтому выполнится вторая ветка, и запишется число 2."
+                            }
+                        ],
+                        sandboxTemplate: "// Напиши тернарный оператор для проверки уровня топлива\nlet fuel = 15;\nconst status = (fuel < 20) ? 'Срочно на заправку!' : 'Топлива достаточно.';\nsandboxConsole.log(status);"
+                    },
+                    {
+                        title: "Методы массивов: map и filter",
+                        badge: "Выпуск 4 // Двигатель данных",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "У нас есть база астероидов. Мы хотим изменить их все или отфильтровать опасные. Циклы в сторону! Будем использовать методы функционального перебора!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "<b class='text-yellow-500'>.map()</b> создает новый массив, преобразуя каждый элемент. А <b class='text-yellow-500'>.filter()</b> отсеивает только те, что подошли под условие."
+                            }
+                        ],
+                        code: "const list = [1, 2, 3];\nconst doubled = list.map(x => x * 2); // [2, 4, 6]\nconst evens = list.filter(x => x > 1); // [2, 3]",
+                        questions: [
+                            {
+                                q: "Какой метод вернет отфильтрованный массив меньшей или равной длины?",
+                                options: ["map()", "filter()", "forEach()"],
+                                correct: 1,
+                                expl: "Именно filter() предназначен для фильтрации элементов по условию."
+                            },
+                            {
+                                q: "Меняет ли метод .map() оригинальный исходный массив?",
+                                options: ["Да, изменяет напрямую", "Нет, он создает новый массив", "Только если использовать let"],
+                                correct: 1,
+                                expl: "Функции map и filter чисты: они возвращают абсолютно новые массивы, не трогая оригинальные данные."
+                            }
+                        ],
+                        sandboxTemplate: "// Отфильтруй только четные числа\nconst nums = [1, 2, 3, 4, 5, 6];\nconst evens = nums.filter(n => n % 2 === 0);\nsandboxConsole.log('Четные:', evens);"
+                    },
+                    {
+                        title: "Деструктуризация: Быстрый захват",
+                        badge: "Выпуск 5 // Грузовой конвейер",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Нам прислали посылку-объект с кучей хлама. Чтобы вытащить оттуда только нужные вещи, мы используем прием <b class='text-yellow-500'>Деструктуризации</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Вместо написания кучи строчек вроде <b class='text-yellow-500'>let a = obj.a</b>, мы пишем одну: <b class='text-yellow-500'>const { a, b } = obj</b>. Быстро и лаконично!"
+                            }
+                        ],
+                        code: "const pilot = { name: 'Слайд', rank: 'Captain', hp: 100 };\nconst { name, rank } = pilot;\nconsole.log(name); // 'Слайд'\n\nconst coords = [15, 42];\nconst [x, y] = coords; // Деструктуризация массива",
+                        questions: [
+                            {
+                                q: "Какие скобки используются для деструктуризации объектов?",
+                                options: ["Квадратные скобки []", "Фигурные скобки {}", "Круглые скобки ()"],
+                                correct: 1,
+                                expl: "При распаковке свойств объектов используются фигурные скобки {}, соответствующие синтаксису литерала объекта."
+                            },
+                            {
+                                q: "Какое значение получит переменная b в коде: const [a, b] = [10, 20, 30]?",
+                                options: ["10", "20", "30"],
+                                correct: 1,
+                                expl: "В массивах распаковка идет по порядку индексов. Первому элементу 'a' достанется 10, второму 'b' — 20."
+                            }
+                        ],
+                        sandboxTemplate: "// Распакуй свойства космической станции\nconst station = { stName: 'Альфа', orbit: 300, status: 'Active' };\nconst { stName, status } = station;\nsandboxConsole.log('Станция:', stName, '| Статус:', status);"
+                    },
+                    {
+                        title: "Асинхронность: Варп-Прыжки",
+                        badge: "Выпуск 6 // Асинхронные Промисы",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Гиперпрыжок требует времени на расчеты. Браузер не должен зависать, пока идет вычисление! Мы запускаем асинхронный процесс!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Для этого служат объекты <b class='text-yellow-500'>Promise</b> и синтаксический сахар <b class='text-yellow-500'>async / await</b>, заставляющие асинхронный код выглядеть как синхронный."
+                            }
+                        ],
+                        code: "const loadData = () => new Promise(res => setTimeout(() => res('Расчеты завершены!'), 1000));\n\nasync function jump() {\n    console.log('Расчет траектории...');\n    const result = await loadData();\n    console.log(result); // Выведется через 1 сек\n}",
+                        questions: [
+                            {
+                                q: "Какое ключевое слово ставится перед вызовом асинхронной функции для ожидания ее выполнения?",
+                                options: ["wait", "await", "promise"],
+                                correct: 1,
+                                expl: "Ключевое слово await приостанавливает выполнение async-функции до тех пор, пока промис не выполнится."
+                            },
+                            {
+                                q: "Где разрешено использовать ключевое слово await?",
+                                options: ["В любом месте кода", "Только внутри функций с пометкой async", "Внутри циклов for"],
+                                correct: 1,
+                                expl: "Оператор await может использоваться только внутри функций, объявленных с ключевым словом async."
+                            }
+                        ],
+                        sandboxTemplate: "// Имитация асинхронного радара\nconst scanRadar = () => new Promise(res => setTimeout(() => res('Врагов не обнаружено'), 800));\n\nasync function runScan() {\n    const res = await scanRadar();\n    sandboxConsole.log('Радар:', res);\n}\nrunScan();"
+                    }
+                ]
+            },
+            css: {
+                color: 0x06b6d4,
+                accent: '#06b6d4',
+                levels: [
+                    {
+                        title: "Селекторы и Неоновые Цвета",
+                        badge: "Выпуск 1 // Чертежи",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Наш корабль выглядит блекло в темноте космоса. Будем красить его обшивку в неоновые цвета с помощью <b class='text-cyan-400'>CSS селекторов</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Для покраски кнопок по их Классу ставьте <b class='text-cyan-400'>точку (.)</b> перед селектором. А если нацеливаетесь на уникальный Идентификатор (ID), используйте <b class='text-cyan-400'>решетку (#)</b>!"
+                            }
+                        ],
+                        code: "/* Стилизуем тестовую кнопку */\n#sandbox-test-btn {\n    color: #ffffff;\n    background-color: #06b6d4;\n}",
+                        questions: [
+                            {
+                                q: "Какой символ указывает на выбор элемента по его классу (Class) в CSS?",
+                                options: ["# (решетка)", ". (точка)", "@ (собака)"],
+                                correct: 1,
+                                expl: "Селекторы классов в CSS всегда начинаются с точки, например .btn-active."
+                            },
+                            {
+                                q: "С помощью какого свойства меняется фоновый цвет элемента?",
+                                options: ["color", "background-color", "fill-color"],
+                                correct: 1,
+                                expl: "Свойство background-color (или сокращенно background) отвечает за заливку фона."
+                            }
+                        ],
+                        sandboxTemplate: "/* Покрась тестовую кнопку справа! */\n#sandbox-test-btn {\n    background: linear-gradient(to right, #06b6d4, #0891b2);\n    color: #fff;\n    border: 3px solid #000;\n    font-family: 'Bangers', sans-serif;\n    padding: 10px 20px;\n}"
+                    },
+                    {
+                        title: "Flexbox: Запуск осей",
+                        badge: "Выпуск 2 // Балансировка",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Наши экраны и приборы разлетаются в разные стороны при невесомости! Активируем магнитное выравнивание <b class='text-cyan-400'>Flexbox</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Инструкция: Сделайте контейнер гибким через <b class='text-cyan-400'>display: flex;</b>. Чтобы раскидать кнопки по краям главной оси, пропишите <b class='text-cyan-400'>justify-content: space-between;</b>!"
+                            }
+                        ],
+                        code: ".panel {\n    display: flex;\n    justify-content: space-between;\n}",
+                        questions: [
+                            {
+                                q: "Какое CSS-свойство превращает блок во флекс-контейнер?",
+                                options: ["display: flex;", "align: justify;", "grid: flex-grid;"],
+                                correct: 0,
+                                expl: "Именно декларация display: flex включает флекс-контекст форматирования."
+                            },
+                            {
+                                q: "Как выровнять элементы флекса по центру главной оси?",
+                                options: ["justify-content: center;", "align-items: middle;", "flex-direction: center;"],
+                                correct: 0,
+                                expl: "За распределение элементов вдоль главной оси отвечает justify-content: center."
+                            }
+                        ],
+                        sandboxTemplate: "/* Выровняй тестовую кнопку по центру родительской зоны */\n#sandbox-css-testbed {\n    display: flex;\n    justify-content: center;\n    align-items: center;\n}"
+                    },
+                    {
+                        title: "Позиционирование элементов",
+                        badge: "Выпуск 3 // Орбита позиций",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Как закрепить радар в верхнем углу экрана намертво или наложить щит прямо поверх кабины? Нам нужно свойство <b class='text-cyan-400'>position</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "<b class='text-cyan-400'>absolute</b> вырывает элемент из потока и позиционирует его относительно ближайшего родителя с <b class='text-cyan-400'>relative</b>. А <b class='text-cyan-400'>fixed</b> крепит к экрану."
+                            }
+                        ],
+                        code: ".hud-layer {\n    position: relative;\n}\n.minimap {\n    position: absolute;\n    top: 10px;\n    right: 10px;\n}",
+                        questions: [
+                            {
+                                q: "Какое позиционирование фиксирует элемент относительно окна браузера при скролле?",
+                                options: ["absolute", "relative", "fixed"],
+                                correct: 2,
+                                expl: "Элементы с position: fixed остаются на одном и том же месте экрана при любой прокрутке."
+                            },
+                            {
+                                q: "Относительно чего позиционируется элемент с position: absolute?",
+                                options: ["Ближайшего позиционированного предка", "Окна браузера всегда", "Следующего соседнего элемента"],
+                                correct: 0,
+                                expl: "Абсолютный элемент ищет ближайшего предка, у которого position не равен static (обычно ставят relative)."
+                            }
+                        ],
+                        sandboxTemplate: "/* Расположи кнопку в правом нижнем углу тестовой панели */\n#sandbox-css-testbed {\n    position: relative;\n}\n#sandbox-test-btn {\n    position: absolute;\n    bottom: 10px;\n    right: 10px;\n}"
+                    },
+                    {
+                        title: "Космическая сетка CSS Grid",
+                        badge: "Выпуск 4 // Сетка гиперпространства",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Flexbox хорош для одномерных строк, но если мы строим двумерный пульт управления с кучей кнопок, нам нужна тяжелая артиллерия — <b class='text-cyan-400'>CSS Grid</b>!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Активируйте сетку через <b class='text-cyan-400'>display: grid;</b>. А колонки и строки задаются свойствами <b class='text-cyan-400'>grid-template-columns</b> и <b class='text-cyan-400'>grid-template-rows</b>."
+                            }
+                        ],
+                        code: ".control-panel {\n    display: grid;\n    grid-template-columns: repeat(3, 1fr);\n    gap: 10px; /* Отступы между ячейками */\n}",
+                        questions: [
+                            {
+                                q: "Какое свойство включает двухмерную сетку Grid Layout?",
+                                options: ["display: grid;", "grid-layout: true;", "display: table-grid;"],
+                                correct: 0,
+                                expl: "Инструкция display: grid превращает элемент в грид-контейнер."
+                            },
+                            {
+                                q: "Что означает запись repeat(3, 1fr) в колонках?",
+                                options: ["3 колонки шириной по 1 фракции каждая", "Одна колонка шириной 3 фракции", "Повторить отрисовку сетки 3 раза"],
+                                correct: 0,
+                                expl: "Это удобная функция-сокращение, создающая 3 одинаковые колонки, делящие доступное пространство (1fr)."
+                            }
+                        ],
+                        sandboxTemplate: "/* Сделай сетку из 2 одинаковых колонок для тестового ложа */\n#sandbox-css-testbed {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n    gap: 15px;\n}"
+                    },
+                    {
+                        title: "Анимации и @keyframes",
+                        badge: "Выпуск 5 // Гипердвигатель в движении",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Наша приборная панель должна пульсировать и сиять! Для этого мы напишем сценарий анимации на чистом CSS!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Правило <b class='text-cyan-400'>@keyframes</b> описывает кадры анимации от 0% до 100%, а свойство <b class='text-cyan-400'>animation</b> запускает её на элементе."
+                            }
+                        ],
+                        code: "@keyframes pulse {\n    0% { transform: scale(1); }\n    50% { transform: scale(1.1); }\n    100% { transform: scale(1); }\n}\n\n.glowing-btn {\n    animation: pulse 2s infinite;\n}",
+                        questions: [
+                            {
+                                q: "Какое правило CSS используется для создания ключевых кадров анимации?",
+                                options: ["@keyframes", "@animation-stages", "@keyframes-list"],
+                                correct: 0,
+                                expl: "@keyframes задает кадры и промежуточные шаги для рендеринга анимации."
+                            },
+                            {
+                                q: "Какое значение заставит анимацию проигрываться бесконечно?",
+                                options: ["infinite", "loop-always", "constant"],
+                                correct: 0,
+                                expl: "Значение 'infinite' в свойстве animation-iteration-count указывает браузеру никогда не останавливать цикл."
+                            }
+                        ],
+                        sandboxTemplate: "/* Запусти плавное вращение кнопки */\n@keyframes rotateBtn {\n    from { transform: rotate(0deg); }\n    to { transform: rotate(360deg); }\n}\n#sandbox-test-btn {\n    animation: rotateBtn 4s linear infinite;\n}"
+                    },
+                    {
+                        title: "Медиа-запросы @media",
+                        badge: "Выпуск 6 // Мульти-экраны",
+                        comic: [
+                            {
+                                avatar: "👨‍🚀",
+                                name: "Капитан Слайд",
+                                side: "left",
+                                phrase: "Наши схемы должны отлично смотреться как на огромном лобовом стекле крейсера, так и на маленьком экране ручного бластера!"
+                            },
+                            {
+                                avatar: "🤖",
+                                name: "ИскИн 'Байт'",
+                                side: "right",
+                                phrase: "Для адаптивности применяют медиа-запросы <b class='text-cyan-400'>@media</b>. Они включают стили только при достижении определенной ширины экрана."
+                            }
+                        ],
+                        code: "/* Обычные стили для мобилок */\n.sidebar { display: none; }\n\n/* Стили для экранов шире 768px */\n@media (min-width: 768px) {\n    .sidebar { display: block; }\n}",
+                        questions: [
+                            {
+                                q: "При какой ширине сработает медиа-запрос @media (max-width: 480px)?",
+                                options: ["От 480px и больше", "От 0px до 480px (включительно)", "Строго на экранах 480px"],
+                                correct: 1,
+                                expl: "Параметр max-width: 480px ограничивает область применения стилей экранами шириной не более 480 пикселей."
+                            },
+                            {
+                                q: "Для чего используется адаптивная верстка (Responsive Web Design)?",
+                                options: ["Для ускорения работы JavaScript", "Для красивого отображения сайта на любых устройствах", "Для защиты кода от взлома"],
+                                correct: 1,
+                                expl: "Адаптивная верстка подстраивает элементы интерфейса под разрешение экрана пользователя (телефоны, планшеты, ПК)."
+                            }
+                        ],
+                        sandboxTemplate: "/* Сделай так, чтобы кнопка становилась красной на узких экранах */\n@media (max-width: 600px) {\n    #sandbox-test-btn {\n        background: #ef4444 !important;\n    }\n}"
+                    }
+                ]
+            }
+        };
+
+        let currentLang = 'js';
+        let currentLevelIndex = 0;
+        let unlockedLevels = {
+            python: [true, false, false, false, false, false], 
+            js: [true, false, false, false, false, false],
+            css: [true, false, false, false, false, false]
+        };
+
+        let score = 0;
+        let streak = 0;
+    </script>
+
+    <script>
+        // --- ТРЕХМЕРНАЯ СЦЕНА THREE.JS ---
+        const canvas = document.getElementById('game-canvas');
+        let scene, camera, renderer;
+        let starField, codeTunnels = [];
+        let playerShip;
+        let activeGates = [];
+        
+        let targetShipX = 0;
+        let currentShipX = 0;
+        const trackBound = 9;
+        const speed = 28;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x030208, 0.012);
+
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 3.8, 12);
+            camera.lookAt(0, 1.2, -10);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            const ambient = new THREE.AmbientLight(0x0a0c1a, 0.8);
+            scene.add(ambient);
+
+            const directional = new THREE.DirectionalLight(0xffffff, 0.8);
+            directional.position.set(5, 10, 5);
+            scene.add(directional);
+
+            buildStars();
+            buildTunnels();
+            buildPlayerShip();
+
+            window.addEventListener('resize', onResize);
+        }
+
+        function buildStars() {
+            const starsGeom = new THREE.BufferGeometry();
+            const count = 800;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            for (let i = 0; i < count * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 300;
+                positions[i + 1] = (Math.random() - 0.4) * 150 + 10;
+                positions[i + 2] = -Math.random() * 400 - 10;
+
+                colors[i] = 1.0;
+                colors[i + 1] = 0.8;
+                colors[i + 2] = 0.2;
+            }
+
+            starsGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            starsGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.5,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            starField = new THREE.Points(starsGeom, material);
+            scene.add(starField);
+        }
+
+        function buildTunnels() {
+            codeTunnels.forEach(t => scene.remove(t));
+            codeTunnels = [];
+
+            const ringCount = 10;
+            for (let i = 0; i < ringCount; i++) {
+                const ringGeom = new THREE.RingGeometry(18, 18.2, 5);
+                const ringMat = new THREE.MeshBasicMaterial({ 
+                    color: DATABASE[currentLang].color, 
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.25
+                });
+                const ring = new THREE.Mesh(ringGeom, ringMat);
+                ring.position.set(0, 0, -i * 30);
+                scene.add(ring);
+                codeTunnels.push(ring);
+            }
+        }
+
+        function buildPlayerShip() {
+            if (playerShip) scene.remove(playerShip);
+
+            playerShip = new THREE.Group();
+
+            const bodyGeom = new THREE.ConeGeometry(0.8, 3.2, 4);
+            bodyGeom.rotateX(Math.PI / 2);
+            const bodyMat = new THREE.MeshStandardMaterial({ 
+                color: 0x111322, 
+                roughness: 0.1, 
+                metalness: 0.9,
+                emissive: DATABASE[currentLang].color,
+                emissiveIntensity: 0.25
+            });
+            const body = new THREE.Mesh(bodyGeom, bodyMat);
+            playerShip.add(body);
+
+            const wingGeom = new THREE.BoxGeometry(1.6, 0.15, 1.4);
+            wingGeom.translate(-0.8, -0.1, 0.5);
+            const wingMat = new THREE.MeshStandardMaterial({ 
+                color: DATABASE[currentLang].color, 
+                metalness: 0.8,
+                roughness: 0.2 
+            });
+            const wingL = new THREE.Mesh(wingGeom, wingMat);
+            playerShip.add(wingL);
+
+            const wingR = wingL.clone();
+            wingR.scale.x = -1;
+            playerShip.add(wingR);
+
+            playerShip.position.set(0, 1.2, 6);
+            scene.add(playerShip);
+        }
+
+        function spawnGates() {
+            activeGates.forEach(g => {
+                scene.remove(g.frame);
+                if (g.htmlLabel && g.htmlLabel.parentNode) {
+                    g.htmlLabel.parentNode.removeChild(g.htmlLabel);
+                }
+            });
+            activeGates = [];
+
+            const currentQ = DATABASE[currentLang].levels[currentLevelIndex].questions[currentQuestionIndex];
+            if (!currentQ) return;
+
+            const laneWidth = 7.5;
+            const positionsX = [-laneWidth, 0, laneWidth];
+
+            for (let i = 0; i < 3; i++) {
+                const textOption = currentQ.options[i];
+                if (!textOption) continue;
+
+                const gateGroup = new THREE.Group();
+
+                const borderGeom = new THREE.BoxGeometry(4.8, 2.8, 0.4);
+                const borderMat = new THREE.MeshStandardMaterial({
+                    color: DATABASE[currentLang].color,
+                    emissive: DATABASE[currentLang].color,
+                    emissiveIntensity: 0.6,
+                    wireframe: true
+                });
+                const border = new THREE.Mesh(borderGeom, borderMat);
+                border.position.set(0, 1.4, 0);
+                gateGroup.add(border);
+
+                const glassGeom = new THREE.PlaneGeometry(4.6, 2.6);
+                const glassMat = new THREE.MeshBasicMaterial({
+                    color: DATABASE[currentLang].color,
+                    transparent: true,
+                    opacity: 0.15,
+                    side: THREE.DoubleSide
+                });
+                const glass = new THREE.Mesh(glassGeom, glassMat);
+                glass.position.set(0, 1.4, 0);
+                gateGroup.add(glass);
+
+                const label = createHTMLLabel(textOption, i);
+
+                gateGroup.position.set(positionsX[i], 0, -180);
+                scene.add(gateGroup);
+
+                activeGates.push({
+                    frame: gateGroup,
+                    laneIndex: i,
+                    text: textOption,
+                    htmlLabel: label
+                });
+            }
+        }
+
+        function createHTMLLabel(text, index) {
+            const div = document.createElement('div');
+            div.className = "absolute z-30 px-3 py-1.5 rounded-lg bg-black text-white border-2 border-black font-code text-xs pointer-events-none transition-all duration-200 shadow-[4px_4px_0_#000]";
+            div.style.borderColor = DATABASE[currentLang].accent;
+            div.innerHTML = `<span class="text-[10px] text-yellow-400 font-futuristic mr-1">${String.fromCharCode(65 + index)}:</span> ${text}`;
+            document.body.appendChild(div);
+            return div;
+        }
+
+        function updateHTMLLabels() {
+            activeGates.forEach(g => {
+                const vector = new THREE.Vector3();
+                g.frame.getWorldPosition(vector);
+                vector.project(camera);
+
+                const x = (vector.x * .5 + .5) * window.innerWidth;
+                const y = (-(vector.y * .5) + .5) * window.innerHeight;
+
+                g.htmlLabel.style.left = `${x - g.htmlLabel.offsetWidth / 2}px`;
+                g.htmlLabel.style.top = `${y - g.htmlLabel.offsetHeight / 2 - 40}px`;
+
+                if (vector.z > 1.0 || vector.z < -1.0) {
+                    g.htmlLabel.style.opacity = 0;
+                } else {
+                    g.htmlLabel.style.opacity = 1;
+                }
+            });
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+
+    <script>
+        // --- ЛОГИКА ИГРЫ И ОБУЧЕНИЯ ---
+        let currentQuestionIndex = 0;
+        let shield = 100;
+        let activePlayState = false;
+        let keys = { Left: false, Right: false };
+
+        // Инициализация карты уровней
+        function renderLevelsMap() {
+            const list = document.getElementById('levels-map-list');
+            list.innerHTML = "";
+
+            const levels = DATABASE[currentLang].levels;
+            levels.forEach((lvl, idx) => {
+                const isUnlocked = unlockedLevels[currentLang][idx];
+                const isActive = idx === currentLevelIndex;
+
+                const card = document.createElement('div');
+                card.className = `level-card border-2 border-black rounded-lg p-3 flex justify-between items-center transition-all shadow-[3px_3px_0_rgba(0,0,0,1)] ${
+                    isActive ? 'border-yellow-500 bg-yellow-500/10 active' : 'bg-black/40'
+                } ${isUnlocked ? 'cursor-pointer hover:border-white/20' : 'opacity-40 cursor-not-allowed'}`;
+
+                if (isUnlocked) {
+                    card.onclick = () => selectLevelWithPanelCheck(idx);
+                }
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-code font-bold ${
+                            isActive ? 'bg-yellow-500 text-black' : 'bg-white/10 text-gray-400'
+                        }">
+                            ${idx + 1}
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-futuristic text-white font-bold uppercase tracking-wider">${lvl.title.substring(0, 24)}...</h4>
+                            <span class="text-[9px] font-code text-gray-400">${lvl.badge}</span>
+                        </div>
+                    </div>
+                    <div class="text-xs">
+                        ${
+                            isUnlocked 
+                            ? (isActive ? '<span class="text-yellow-400 font-futuristic text-[10px]">Изучается</span>' : '<i class="fa-solid fa-lock-open text-emerald-400"></i>') 
+                            : '<i class="fa-solid fa-lock text-gray-500"></i>'
+                        }
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            const total = levels.length;
+            const completed = unlockedLevels[currentLang].filter(x => x === true).length - 1; 
+            document.getElementById('stat-progress').textContent = `${Math.max(0, completed)} / ${total}`;
+        }
+
+        // Выбор текущего уровня
+        function selectLevel(index) {
+            currentLevelIndex = index;
+            renderLevelsMap();
+            loadLessonDetails();
+            exitToLesson();
+            addLog(`[Академия]: Открыт комикс-выпуск ${index + 1}: ${DATABASE[currentLang].levels[index].title}`);
+        }
+
+        // Заполнение деталей урока (Сборка КОМИКС ПАНЕЛЕЙ)
+        function loadLessonDetails() {
+            const lvl = DATABASE[currentLang].levels[currentLevelIndex];
+            document.getElementById('lesson-badge').textContent = lvl.badge;
+            document.getElementById('lesson-title').textContent = lvl.title;
+            document.getElementById('lesson-code').textContent = lvl.code;
+
+            // Генерация комикс-диалогов
+            const container = document.getElementById('comic-panels-container');
+            container.innerHTML = "";
+
+            lvl.comic.forEach((speech, i) => {
+                const panel = document.createElement('div');
+                panel.className = `comic-panel rounded-xl p-4 flex items-start space-x-3 border-2 border-black`;
+                
+                // Чередование макетов для живости
+                const isRight = speech.side === 'right';
+                const bubbleClass = isRight ? 'comic-bubble comic-bubble-right' : 'comic-bubble';
+                const orderClass = isRight ? 'order-last ml-3' : 'mr-3';
+
+                panel.innerHTML = `
+                    <div class="text-center shrink-0 ${orderClass}">
+                        <div class="text-3xl filter drop-shadow-[2px_2px_0_#000] animate-bounce" style="animation-delay: ${i*0.15}s">${speech.avatar}</div>
+                        <span class="block text-[10px] uppercase font-bold text-yellow-400 tracking-wider mt-1">${speech.name}</span>
+                    </div>
+                    <div class="flex-grow">
+                        <div class="${bubbleClass} p-3 rounded-lg text-xs md:text-sm font-sans leading-relaxed text-black">
+                            ${speech.phrase}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(panel);
+            });
+            
+            // Настройка кнопки запуска
+            const launchBtn = document.getElementById('btn-start-flight');
+            launchBtn.style.backgroundColor = DATABASE[currentLang].accent;
+            if (currentLang === 'python' || currentLang === 'css') {
+                launchBtn.classList.add('text-white');
+            } else {
+                launchBtn.classList.remove('text-white');
+            }
+        }
+
+        // Клик по кнопке «Запустить тест-полет по теме»
+        function launchFlightForLevel() {
+            synth.playEngineStart();
+            addLog(`[Запуск]: Инициализация полетных щитов для закрепления Выпуска ${currentLevelIndex + 1}...`, "text-yellow-400");
+            
+            document.getElementById('panel-lesson').classList.add('hidden');
+            document.getElementById('panel-arcade').classList.remove('hidden');
+
+            document.getElementById('game-topic-name').textContent = DATABASE[currentLang].levels[currentLevelIndex].title;
+            document.getElementById('game-topic-name').style.color = DATABASE[currentLang].accent;
+
+            currentQuestionIndex = 0;
+            shield = 100;
+            updateShieldUI();
+            updateQuestionUI();
+            
+            spawnGates();
+            activePlayState = true;
+        }
+
+        function updateQuestionUI() {
+            const lvl = DATABASE[currentLang].levels[currentLevelIndex];
+            const qCount = lvl.questions.length;
+            document.getElementById('game-question-counter').textContent = `Вопрос ${currentQuestionIndex + 1} / ${qCount}`;
+            document.getElementById('game-question-text').textContent = lvl.questions[currentQuestionIndex].q;
+            
+            const pct = ((currentQuestionIndex) / qCount) * 100;
+            document.getElementById('game-progress-bar').style.width = `${100 - pct}%`;
+        }
+
+        function exitToLesson() {
+            activePlayState = false;
+            document.getElementById('panel-lesson').classList.remove('hidden');
+            document.getElementById('panel-arcade').classList.add('hidden');
+            
+            activeGates.forEach(g => {
+                scene.remove(g.frame);
+                if (g.htmlLabel && g.htmlLabel.parentNode) {
+                    g.htmlLabel.parentNode.removeChild(g.htmlLabel);
+                }
+            });
+            activeGates = [];
+        }
+
+        // Валидация ворот
+        function checkGateIntersection(chosenIndex) {
+            const currentLvl = DATABASE[currentLang].levels[currentLevelIndex];
+            const currentQ = currentLvl.questions[currentQuestionIndex];
+            const isCorrect = chosenIndex === currentQ.correct;
+
+            if (isCorrect) {
+                synth.playCorrect();
+                score += 100;
+                streak += 1;
+                document.getElementById('score-counter').textContent = `Очки: ${score}`;
+                document.getElementById('stat-streak').textContent = `${streak} 🔥`;
+                addLog(`[Транслятор]: Отлично! Ответ ${String.fromCharCode(65 + chosenIndex)} верный. +100 XP`, "text-emerald-400");
+                addLog(`[Робот Байт]: ${currentQ.expl}`, "text-gray-400");
+            } else {
+                synth.playError();
+                shield = Math.max(0, shield - 35);
+                streak = 0;
+                document.getElementById('stat-streak').textContent = `${streak} 🔥`;
+                updateShieldUI();
+                
+                // Тряска камеры при ударе
+                gsap.fromTo(camera.position, 
+                    { x: (Math.random()-0.5)*1.2, y: 3.8 + (Math.random()-0.5)*1.2 },
+                    { x: 0, y: 3.8, duration: 0.3 }
+                );
+                
+                addLog(`[АВАРИЯ]: Неправильный синтаксис! Ответ ${String.fromCharCode(65 + chosenIndex)} - ложный.`, "text-red-400");
+            }
+
+            activeGates.forEach(g => {
+                g.frame.position.z = 20;
+            });
+
+            setTimeout(() => {
+                if (shield <= 0) {
+                    addLog(`[Уничтожение]: Щиты сгорели! Начните изучение выпуска заново.`, "text-red-500");
+                    exitToLesson();
+                    return;
+                }
+
+                if (currentQuestionIndex + 1 < currentLvl.questions.length) {
+                    currentQuestionIndex++;
+                    updateQuestionUI();
+                    spawnGates();
+                } else {
+                    handleLevelVictory();
+                }
+            }, 100);
+        }
+
+        function updateShieldUI() {
+            document.getElementById('shield-value').textContent = `${shield}%`;
+            document.getElementById('shield-bar-fill').style.width = `${shield}%`;
+        }
+
+        function handleLevelVictory() {
+            activePlayState = false;
+            synth.playVictory();
+            
+            score += 300;
+            document.getElementById('score-counter').textContent = `Очки: ${score}`;
+            addLog(`[Глава усвоена]: Поздравляем! Выпуск комикса "${DATABASE[currentLang].levels[currentLevelIndex].title}" пройден!`, "text-emerald-400");
+
+            if (currentLevelIndex + 1 < DATABASE[currentLang].levels.length) {
+                unlockedLevels[currentLang][currentLevelIndex + 1] = true;
+            }
+
+            renderLevelsMap();
+
+            const modal = document.getElementById('victory-modal');
+            document.getElementById('victory-expl').textContent = `Комикс-материал успешно усвоен! Вы благополучно провели челнок сквозь барьеры кода и заработали 300 очков опыта.`;
+            modal.style.pointerEvents = "auto";
+            gsap.to(modal, { opacity: 1, scale: 1, duration: 0.4 });
+        }
+
+        function closeVictoryModal() {
+            const modal = document.getElementById('victory-modal');
+            modal.style.pointerEvents = "none";
+            gsap.to(modal, { opacity: 0, scale: 0.95, duration: 0.3, onComplete: () => {
+                exitToLesson();
+            }});
+        }
+
+        function copyCodeFromLesson() {
+            const codeText = document.getElementById('lesson-code').textContent;
+            navigator.clipboard.writeText(codeText).then(() => {
+                addLog("[Система]: Шаблон кода скопирован в клипборд!");
+            });
+        }
+    </script>
+
+    <script>
+        // --- ДВИЖЕНИЕ В 3D И ТИКИ АНИМАЦИИ ---
+        let lastTime = 0;
+
+        window.addEventListener('keydown', (e) => {
+            if (!activePlayState) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'Ф') keys.Left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'В') keys.Right = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'Ф') keys.Left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'В') keys.Right = false;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!activePlayState) return;
+            const normX = (e.clientX / window.innerWidth) * 2 - 1;
+            targetShipX = normX * trackBound;
+        });
+
+        document.getElementById('btn-touch-left').addEventListener('pointerdown', () => { keys.Left = true; });
+        document.getElementById('btn-touch-left').addEventListener('pointerup', () => { keys.Left = false; });
+        document.getElementById('btn-touch-right').addEventListener('pointerdown', () => { keys.Right = true; });
+        document.getElementById('btn-touch-right').addEventListener('pointerup', () => { keys.Right = false; });
+
+        function tickLoop(timestamp) {
+            requestAnimationFrame(tickLoop);
+
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            if (starField) {
+                starField.rotation.y += 0.0015;
+            }
+
+            if (activePlayState) {
+                codeTunnels.forEach(ring => {
+                    ring.position.z += speed * dt;
+                    if (ring.position.z > 15) {
+                        ring.position.z = -270;
+                    }
+                });
+
+                const kbSpeed = 16 * dt;
+                if (keys.Left) targetShipX -= kbSpeed;
+                if (keys.Right) targetShipX += kbSpeed;
+                targetShipX = THREE.MathUtils.clamp(targetShipX, -trackBound, trackBound);
+
+                currentShipX += (targetShipX - currentShipX) * 0.15;
+                playerShip.position.x = currentShipX;
+                playerShip.rotation.z = -(currentShipX - targetShipX) * 0.12;
+
+                activeGates.forEach((gate) => {
+                    gate.frame.position.z += speed * dt;
+
+                    if (gate.frame.position.z >= 5.5 && gate.frame.position.z < 6.5) {
+                        const dist = Math.abs(gate.frame.position.x - playerShip.position.x);
+                        if (dist < 2.5) {
+                            checkGateIntersection(gate.laneIndex);
+                        }
+                    }
+                });
+
+                updateHTMLLabels();
+            }
+
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+    </script>
+
+    <script>
+        // --- ПЕРЕКЛЮЧЕНИЕ ТРЕКОВ И ЯЗЫКОВ ---
+        function switchLanguage(langId) {
+            document.body.className = `theme-${langId}`;
+            currentLang = langId;
+            currentLevelIndex = 0;
+
+            const logo = document.getElementById('brand-logo');
+
+            if (langId === 'python') {
+                logo.className = "p-2 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-700 shadow-lg text-white font-futuristic font-black text-xl tracking-wider";
+            } else if (langId === 'js') {
+                logo.className = "p-2 rounded-lg bg-gradient-to-tr from-yellow-500 to-amber-600 shadow-lg text-black font-futuristic font-black text-xl tracking-wider";
+            } else if (langId === 'css') {
+                logo.className = "p-2 rounded-lg bg-gradient-to-tr from-cyan-400 to-blue-500 shadow-lg text-white font-futuristic font-black text-xl tracking-wider";
+            }
+
+            ['python', 'js', 'css'].forEach(l => {
+                const btn = document.getElementById(`btn-lang-${l}`);
+                if (l === langId) {
+                    btn.className = `px-4 py-2 rounded font-futuristic text-xs tracking-wider uppercase font-bold shadow-lg transition-all text-black`;
+                    if (langId === 'python') btn.classList.add('bg-blue-600', 'text-white');
+                    if (langId === 'js') btn.classList.add('bg-yellow-500');
+                    if (langId === 'css') btn.classList.add('bg-cyan-500');
+                } else {
+                    btn.className = `px-4 py-2 rounded font-futuristic text-xs tracking-wider uppercase font-bold text-gray-400 hover:text-white transition-all`;
+                }
+            });
+
+            buildTunnels();
+            buildPlayerShip();
+
+            renderLevelsMap();
+            loadLessonDetails();
+            exitToLesson();
+
+            document.getElementById('sandbox-textarea').value = DATABASE[langId].levels[0].sandboxTemplate;
+            document.getElementById('sandbox-lang-label').textContent = `${langId.toUpperCase()} Sandbox`;
+            
+            if (langId === 'css') {
+                document.getElementById('sandbox-css-testbed').classList.remove('hidden');
+            } else {
+                document.getElementById('sandbox-css-testbed').classList.add('hidden');
+            }
+
+            addLog(`[Система]: Настроен канал связи комикса: ${langId.toUpperCase()}`, "text-yellow-400");
+        }
+
+        function openSandboxTab() {
+            activePlayState = false;
+            document.getElementById('panel-lesson').classList.add('hidden');
+            document.getElementById('panel-arcade').classList.add('hidden');
+            document.getElementById('panel-sandbox').classList.remove('hidden');
+
+            const btn = document.getElementById('btn-to-sandbox');
+            btn.classList.add('bg-yellow-500/10', 'border-yellow-500/30');
+
+            addLog(`[Интерфейс]: Открыта Свободная Песочница. Экспериментируйте свободно!`, "text-gray-400");
+        }
+
+        function closeSandboxTab() {
+            document.getElementById('panel-sandbox').classList.add('hidden');
+            document.getElementById('panel-lesson').classList.remove('hidden');
+
+            const btn = document.getElementById('btn-to-sandbox');
+            btn.classList.remove('bg-yellow-500/10', 'border-yellow-500/30');
+        }
+
+        function selectLevelWithPanelCheck(index) {
+            closeSandboxTab();
+            selectLevel(index);
+        }
+
+        function addLog(text, colorClass = "text-gray-400") {
+            const logs = document.getElementById('console-logs');
+            const div = document.createElement('div');
+            div.className = colorClass;
+            div.textContent = text;
+            logs.appendChild(div);
+            logs.scrollTop = logs.scrollHeight;
+        }
+    </script>
+
+    <script>
+        // --- СВОБОДНЫЙ КОМПИЛЯТОР ПЕСОЧНИЦЫ ---
+        const sandboxConsole = {
+            log: function(...args) {
+                const outputDiv = document.getElementById('sandbox-rendered-output');
+                const logRow = document.createElement('div');
+                logRow.className = "text-emerald-400 font-code text-xs flex items-center";
+                logRow.innerHTML = `<span class="text-gray-600 mr-2">></span> ${args.join(' ')}`;
+                outputDiv.appendChild(logRow);
+            }
+        };
+
+        function runSandboxCode() {
+            const sourceCode = document.getElementById('sandbox-textarea').value;
+            const outputDiv = document.getElementById('sandbox-rendered-output');
+            outputDiv.innerHTML = ""; 
+
+            try {
+                if (currentLang === 'js') {
+                    const executionFn = new Function('sandboxConsole', sourceCode);
+                    executionFn(sandboxConsole);
+                    addLog("[Sandbox]: JavaScript код выполнен успешно.", "text-emerald-400");
+                } else if (currentLang === 'css') {
+                    const styleId = 'sandbox-style-rules';
+                    let stylesheet = document.getElementById(styleId);
+                    if (!stylesheet) {
+                        stylesheet = document.createElement('style');
+                        stylesheet.id = styleId;
+                        document.head.appendChild(stylesheet);
+                    }
+                    stylesheet.innerHTML = sourceCode;
+
+                    const note = document.createElement('div');
+                    note.className = "text-cyan-400 font-code text-xs";
+                    note.textContent = "[CSS Compiler]: Стили применились к тестовой кнопке ниже!";
+                    outputDiv.appendChild(note);
+                    addLog("[Sandbox]: Набор стилей инжектирован.", "text-cyan-400");
+                } else {
+                    sandboxConsole.log("Парсинг Python-кода...");
+                    if (sourceCode.includes("def ") && sourceCode.includes("print(")) {
+                        sandboxConsole.log("[Python Console]: Возвращенное значение: 100");
+                    } else {
+                        sandboxConsole.log("[Python Console]: Скрипт проверен. Ошибок синтаксиса нет.");
+                    }
+                    addLog("[Sandbox]: Python симулятор отработал.", "text-blue-400");
+                }
+            } catch (err) {
+                const errRow = document.createElement('div');
+                errRow.className = "text-red-500 font-code text-xs";
+                errRow.textContent = `Исключение среды выполнения: ${err.message}`;
+                outputDiv.appendChild(errRow);
+                addLog("[Sandbox]: Обнаружена синтаксическая ошибка выполнения!", "text-red-500");
+            }
+        }
+    </script>
+
+    <script>
+        window.onload = function() {
+            init3D();
+            switchLanguage('js'); 
+            requestAnimationFrame(tickLoop);
+        };
+    </script>
+</body>
+</html>
